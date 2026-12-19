@@ -284,33 +284,20 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
 
+app.listen(PORT,()=>{
+  console.log(`AlphaBot API running on port ${PORT}`);
+});
+
 mongoose.connect(process.env.MONGO_URI,{
   serverSelectionTimeoutMS:5000
 })
-
 .then(()=>{
-
   console.log("MongoDB connected successfully");
-
   startCron();
   startOTPCleanup();
   startFlutterwaveCron();
   connectRedis();
-
-
-
-  
-app.listen(PORT,()=>{
-
-    console.log(`AlphaBot API running on port ${PORT}`);
-
-  });
-
-
 })
-
 .catch(error=>{
-
   console.log("MongoDB connection error:",error);
-
 });
