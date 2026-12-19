@@ -27,7 +27,7 @@ const checkFraudLimits = async ({
     },
     direction:"debit",
     status:{
-      $in:["successful","pending"]
+      $in:["successful","pending","processing"]
     }
   });
 

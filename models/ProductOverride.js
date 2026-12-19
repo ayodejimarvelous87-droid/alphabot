@@ -23,6 +23,16 @@ const productOverrideSchema = new mongoose.Schema(
     default:""
   },
 
+  providerServiceId:{
+    type:String,
+    default:""
+  },
+
+  providerPlanField:{
+    type:String,
+    default:""
+  },
+
   network:{
     type:String,
     default:"",

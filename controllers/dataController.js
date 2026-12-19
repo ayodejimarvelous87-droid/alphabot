@@ -1,13 +1,6 @@
 const mongoose = require("mongoose");
 const AppError = require("../utils/AppError");
-const bcrypt = require("bcryptjs");
-const TransactionPin = require("../models/TransactionPin");
-const {
-  verifyTransactionAuthorization
-} = require("../utils/transactionAuthorization");
 const Data = require("../models/Data");
-const Profit = require("../models/Profit");
-const DataPrice = require("../models/DataPrice");
 const ProductOverride = require("../models/ProductOverride");
 const Wallet = require("../models/wallet");
 const Transaction = require("../models/Transaction");
@@ -19,12 +12,9 @@ const {
 checkIdempotency
 } = require("../utils/idempotency");
 
-const { vtuRequest, purchaseProduct } = require("../services/vtuService");
-const { purchase } = require("../services/blitzPayService");
-const { purchaseData } = require("../services/oplugService");
+const { purchaseData, verifyData } = require("../services/gsubzService");
 const { checkFraudLimits } = require("../services/fraudDetectionService");
-const { checkProviderBalance } = require("../services/providerGuard");
-const { awardPurchaseCoins } = require("../services/abCoinService");
+const { finalizeData } = require("../services/dataFinalizationService");
 
 
 
@@ -38,10 +28,9 @@ network,
 plan,
 amount,
 phone,
-pin,
-biometricToken,
 variation_id,
-provider
+provider,
+providerServiceId
 }=req.body;
 
 
@@ -55,27 +44,85 @@ throw new AppError("Idempotency key required",400);
 const existingTransaction =
 await checkIdempotency(idempotencyKey);
 
-if(existingTransaction){
+if (existingTransaction) {
 
-return res.json({
-message:
-  existingTransaction.status === "successful"
-    ? "Transaction already processed"
-    : existingTransaction.status === "processing"
-      ? "Transaction is already being processed"
-      : "Transaction already processed",
-transaction:existingTransaction
-});
+  if (
+    normalizePhone(req.user.phone) !== existingTransaction.phone
+  ) {
+    throw new AppError("Transaction not found", 404);
+  }
 
+  const savedResponse = existingTransaction.providerResponse;
+
+  if (
+    existingTransaction.status === "processing" &&
+    String(savedResponse?.status || "").trim().toLowerCase() === "successful"
+  ) {
+
+    if (
+      !existingTransaction.dataPlan ||
+      !Number.isFinite(Number(existingTransaction.providerCost))
+    ) {
+      throw new AppError(
+        "Purchase recovery metadata is incomplete. Contact support.",
+        500
+      );
+    }
+
+    const recovery = await finalizeData(idempotencyKey, {
+      plan: existingTransaction.dataPlan,
+      providerCost: existingTransaction.providerCost,
+      providerResponse: savedResponse
+    });
+
+    if (
+      recovery.status === "successful" &&
+      recovery.transaction
+    ) {
+      const recoveredData = await Data.findOne({
+        reference: existingTransaction.reference
+      });
+
+      const recoveredWallet = await Wallet.findOne({
+        phone: existingTransaction.phone
+      });
+
+      return res.json({
+        success: true,
+        status: "successful",
+        message: "Data purchase successfully recovered",
+        data: recoveredData,
+        transaction: recovery.transaction,
+        balance: recoveredWallet?.balance
+      });
+    }
+
+    return res.status(202).json({
+      success: true,
+      status: "processing",
+      message: "Data purchase finalization is still pending."
+    });
+  }
+
+  return res.json({
+    message:
+      existingTransaction.status === "successful"
+        ? "Transaction already processed"
+        : existingTransaction.status === "processing"
+          ? "Transaction is already being processed"
+          : "Transaction already processed",
+    transaction: existingTransaction
+  });
 }
 
 
 if(
 !network ||
-!variation_id
+!variation_id ||
+!providerServiceId
 ){
 throw new AppError(
-"Network and variation_id are required",
+"Network, variation_id and providerServiceId are required",
 400
 );
 }
@@ -88,11 +135,7 @@ const providerKey =
 
 // Provider selection is exact.
 // There is intentionally NO provider fallback.
-const allowedProviders = new Set([
-  "vtu",
-  "blitzpay",
-  "oplug"
-]);
+const allowedProviders = new Set(["gsubz"]);
 
 if (!allowedProviders.has(providerKey)) {
   throw new AppError(
@@ -107,15 +150,15 @@ const requestedNetwork =
   String(network || "").trim().toUpperCase();
 
 const productId =
-  `${providerKey}:${requestedNetwork}:${String(variation_id)}`;
+  `${providerKey}:${requestedNetwork}:${String(providerServiceId || "")}:${String(variation_id)}`;
 
 // First try the exact ProductOverride identity.
 let dataPrice = await ProductOverride.findOne({
   productId
 });
 
-// Exact provider + network + variation_id lookup only.
-// No alternate OPLUG ID resolution and no provider fallback.
+// Exact GSubz provider, network, service and plan identity only.
+// No alternate provider lookup or fallback.
 
 console.log("DATAPRICE DEBUG:", {
   productId,
@@ -163,30 +206,11 @@ throw new AppError("Invalid phone number",400);
 }
 
 
-const authorized =
-await verifyTransactionAuthorization({
-  phone:userPhone,
-  pin,
-  biometricToken
-});
-
-if(!authorized){
-
-throw new AppError(
-  biometricToken
-    ? "Fingerprint authorization expired or invalid"
-    : "Incorrect transaction PIN",
-  400
-);
-
-}
-
-
 await checkFraudLimits({
 
 phone:userPhone,
 
-amount:Number(dataPrice.providerPrice),
+amount:customerAmount,
 
 type:"data",
 
@@ -313,6 +337,18 @@ await reservationSession.withTransaction(async () => {
 
     service:"data",
 
+    dataPlan:String(plan),
+
+    dataPhone,
+
+    providerCost:providerAmount,
+
+    providerServiceId:String(dataPrice.providerServiceId),
+
+    providerPlanField:String(dataPrice.providerPlanField),
+
+    providerPlanId:String(dataPrice.providerPlanId || variation_id),
+
     network:String(network).toUpperCase(),
 
     balanceBefore,
@@ -381,150 +417,28 @@ if(!reservationCreated){
 
 let providerResponse;
 
+try {
 
-
-try{
-
-
-await checkProviderBalance(provider);
-
-if(providerKey === "blitzpay"){
-
-
-
-console.log("BLITZPAY AMOUNT CHECK:", {variation_id, amount, network});
-  console.log("BLITZPAY DATA REQUEST:", {
-    type:"data",
-    network,
-    phone:dataPhone,
-    package_id: variation_id || plan,
-    amount:Number(dataPrice.providerPrice)
-  });
-  providerResponse = await purchase({
-  type:"data",
-  network,
-  phone:dataPhone,
-  package_id: variation_id || plan,
-  amount:Number(dataPrice.providerPrice)
+  providerResponse = await purchaseData({
+    serviceID: dataPrice.providerServiceId,
+    planField: dataPrice.providerPlanField,
+    planValue: dataPrice.providerPlanId || variation_id,
+    phone: dataPhone,
+    requestID: idempotencyKey
   });
 
-if(
-providerResponse?.details?.network &&
-providerResponse.details.network.toUpperCase() !== network.toUpperCase()
-){
-throw new Error(`Provider network mismatch: requested ${network}, returned ${providerResponse.details.network}`);
-}
+  console.log("GSUBZ DATA RESPONSE:", JSON.stringify(providerResponse, null, 2));
 
-
-
-
-
-  console.log("BLITZPAY RAW RESPONSE:", JSON.stringify(providerResponse, null, 2));
-console.log("BLITZPAY RESPONSE:", JSON.stringify(providerResponse, null, 2));
-  console.log("BLITZPAY RAW RESPONSE:", JSON.stringify(providerResponse, null, 2));
-
-if(!providerResponse || providerResponse.success !== true){
- throw new Error(providerResponse?.error || providerResponse?.message || "BlitzPay data purchase failed");
-}
-
-}
-
-
-
-else if(providerKey === "oplug"){
-
-console.log("DATA OPLUG BUY:", {network, variation_id, provider});
-console.log("OPLUG REQUEST BEFORE PURCHASE:", {network, variation_id, dataPhone});
-providerResponse = await purchaseData({
-network,
-planId: dataPrice.providerPlanId || variation_id,
-phone:dataPhone
-});
-
-console.log(
-  "OPLUG RAW PROVIDER RESPONSE:",
-  JSON.stringify(providerResponse, null, 2)
-);
-
-if(
-providerResponse?.details?.network &&
-providerResponse.details.network.toUpperCase() !== network.toUpperCase()
-){
-throw new Error(`Provider network mismatch: requested ${network}, returned ${providerResponse.details.network}`);
-}
-if(
-!providerResponse ||
-String(
-  providerResponse.status ||
-  providerResponse.Status ||
-  providerResponse.data?.status ||
-  ""
-).trim().toLowerCase() !== "success"
-){
-throw new Error(
-providerResponse?.message ||
-providerResponse?.error ||
-providerResponse?.msg ||
-providerResponse?.data?.message ||
-"OPLUG data purchase failed"
-);
-}
-
-}else if(providerKey === "vtu"){
-
-
-
-providerResponse = await purchaseProduct(
-dataPhone,
-{
-variation_id:
-  String(
-    dataPrice.providerPlanId ||
-    variation_id ||
-    plan
-  ),
-network
-}
-);
-
-if(
-providerResponse?.details?.network &&
-providerResponse.details.network.toUpperCase() !== network.toUpperCase()
-){
-throw new Error(`Provider network mismatch: requested ${network}, returned ${providerResponse.details.network}`);
-}
-
-
-
-console.log("VTU RESPONSE:", JSON.stringify(providerResponse,null,2));
-
-if(
-!providerResponse ||
-providerResponse.code !== "success"
-){
-
-throw new Error(
-providerResponse?.message?.message ||
-providerResponse?.message ||
-providerResponse?.error ||
-"VTU data purchase failed"
-);
-
-}
-
-
-}
-
-
-
-
-else{
-
-  throw new Error(
-    `Unsupported data provider: ${providerKey || "unknown"}`
-  );
-
-}
+  if (
+    !providerResponse ||
+    String(providerResponse.status || "").trim().toLowerCase() !== "successful"
+  ) {
+    throw new Error(
+      providerResponse?.message ||
+      providerResponse?.error ||
+      "GSubz data purchase failed"
+    );
+  }
 
 }catch(error){
 
@@ -549,6 +463,46 @@ console.log(
   JSON.stringify(error.response?.headers, null, 2)
 );
 
+
+if (error.uncertain) {
+  try {
+    const verification = await verifyData({
+      requestID: idempotencyKey
+    });
+
+    if (verification.status === "successful") {
+      providerResponse = verification;
+      error.verifiedSuccess = true;
+    } else if (verification.status === "failed") {
+      error.uncertain = false;
+    }
+  } catch (verificationError) {
+    console.log("GSUBZ DATA VERIFICATION ERROR:", verificationError.message);
+  }
+
+  if (!error.verifiedSuccess && error.uncertain) {
+    await Transaction.findOneAndUpdate(
+      { idempotencyKey },
+      {
+        $set: {
+          status: "processing",
+          providerResponse: {
+            error: error.message,
+            verificationPending: true
+          }
+        }
+      }
+    );
+
+    return res.status(202).json({
+      success: true,
+      status: "processing",
+      message: "Your data purchase is being verified. Please check again shortly."
+    });
+  }
+}
+
+if (!error.verifiedSuccess) {
 
 let refundTransaction = null;
 
@@ -726,126 +680,75 @@ throw new AppError(
   error.message || "Data purchase failed",
   400
 );
-
+}
 }
 
 
 
 
-const data = await Data.create({
-  plan: variation_id || plan,
+const savedProviderResponse =
+  await Transaction.findOneAndUpdate(
+    {
+      idempotencyKey,
+      status: "processing"
+    },
+    {
+      $set: {
+        providerResponse
+      }
+    },
+    {
+      returnDocument: "after"
+    }
+  );
 
-phone:dataPhone,
-
-network,
-plan,
-
-amount:Number(amount),
-
-reference,
-
-status:"successful"
-
-});
-
+if (!savedProviderResponse) {
+  throw new AppError(
+    "Could not save confirmed GSubz response",
+    500
+  );
+}
 
 const providerCost =
-Number(dataPrice.providerPrice || amount);
+  Number(dataPrice.providerPrice || amount);
 
-
-const profit =
-Number(amount) - providerCost;
-
-
-
-
-
-await Profit.create({
-
-service:"data",
-
-customerAmount:Number(amount),
-
-providerCost,
-
-profit,
-
-source:"provider",
-
-reference,
-
-phone:userPhone
-
+const finalization = await finalizeData(idempotencyKey, {
+  plan,
+  providerCost,
+  providerResponse
 });
 
+if (
+  finalization.status !== "successful" ||
+  !finalization.transaction
+) {
+  throw new AppError(
+    "Data purchase finalization is still pending",
+    202
+  );
+}
 
+const data = await Data.findOne({ reference });
 
+if (!data) {
+  throw new AppError(
+    "Successful data record not found",
+    500
+  );
+}
 
+const transaction = finalization.transaction;
 
-    const refreshedWallet = await Wallet.findOne({
-      phone:userPhone
-    });
+const refreshedWallet = await Wallet.findOne({
+  phone: userPhone
+});
 
-    if(!refreshedWallet){
-      throw new AppError(
-        "Wallet not found while completing data transaction",
-        500
-      );
-    }
-
-    const transaction =
-      await Transaction.findOneAndUpdate(
-
-        {
-          idempotencyKey
-        },
-
-        {
-          $set:{
-            status:"successful",
-
-            vtuRequestId:
-              providerResponse?.reference ||
-              providerResponse?.request_id ||
-              reference,
-
-            ...(providerResponse?.data?.order ||
-                providerResponse?.order_id
-              ? {
-                  vtuOrderId:
-                    providerResponse?.data?.order ||
-                    providerResponse?.order_id
-                }
-              : {}),
-
-            providerResponse,
-
-            balanceAfter:refreshedWallet.balance,
-
-            description:`${network} data purchase`
-          }
-        },
-
-        {
-          returnDocument:"after"
-        }
-
-      );
-
-  if(!transaction){
-
-    throw new AppError(
-      "Successful transaction record not found",
-      500
-    );
-
-  }
-
-
-  await awardPurchaseCoins(transaction);
-
-
-
+if (!refreshedWallet) {
+  throw new AppError(
+    "Wallet not found while completing data transaction",
+    500
+  );
+}
 
 await createNotification(
 
@@ -892,7 +795,7 @@ message:"Data purchase successful",
 
 data,
 
-balance:wallet.balance,
+balance:refreshedWallet.balance,
 
 providerResponse
 
