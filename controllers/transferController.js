@@ -218,7 +218,7 @@ balance:-total
 }
 },
 {
-new:true
+returnDocument:"after"
 }
 );
 

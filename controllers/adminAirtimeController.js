@@ -92,7 +92,7 @@ active:req.body.active !== false
 },
 
 {
-new:true,
+returnDocument:"after",
 upsert:true
 }
 

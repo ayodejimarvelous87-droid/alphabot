@@ -68,7 +68,7 @@ const submitRating = async (req, res, next) => {
         displayPublicly
       },
       {
-        new: true,
+        returnDocument: "after",
         upsert: true,
         setDefaultsOnInsert: true
       }

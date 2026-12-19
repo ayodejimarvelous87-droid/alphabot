@@ -28,7 +28,7 @@ active:true
 },
 {
 upsert:true,
-new:true
+returnDocument:"after"
 }
 );
 

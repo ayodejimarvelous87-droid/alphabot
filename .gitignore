@@ -7,3 +7,17 @@ node_modules/
 *.tgz
 config/vtu.js
 .env.backup
+
+# Environment secrets and local configuration
+.env*
+!.env.example
+
+# Local backups and temporary test files
+*.before-*
+*.pre-*
+*.bak
+*.backup
+*.backup.*
+*.log
+.feature-backups/
+server.memory-test.js*

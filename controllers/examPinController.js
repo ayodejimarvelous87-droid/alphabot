@@ -3,7 +3,6 @@ const {
   verifyTransactionAuthorization
 } = require("../utils/transactionAuthorization");
 const ExamPin = require("../models/ExamPin");
-const { addBlogCommission } = require("../services/blogCommissionService");
 const Wallet = require("../models/wallet");
 const mongoose = require("mongoose");
 const Transaction = require("../models/Transaction");
@@ -184,7 +183,7 @@ reference
 }
 },
 {
-new:true,
+returnDocument:"after",
 session
 }
 );
@@ -306,12 +305,7 @@ error.message
 
 try{
 
-await addBlogCommission({
-phone,
-amount:Number(total),
-reference,
-service:"exam_pin"
-});
+
 
 }catch(error){
 

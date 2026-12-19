@@ -56,31 +56,6 @@ const userSchema = new mongoose.Schema(
     default:null
   },
 
-  accountTier:{
-    type:String,
-    enum:[
-      "normal",
-      "silver",
-      "gold"
-    ],
-    default:"normal"
-  },
-
-  accountTierExpiresAt:{
-    type:Date,
-    default:null
-  },
-
-  membershipExpiryReminderSentAt:{
-    type:Date,
-    default:null
-  },
-
-  membershipExpiredNotificationSentAt:{
-    type:Date,
-    default:null
-  },
-
   role:{
     type:String,
     default:"user"
@@ -137,12 +112,6 @@ const userSchema = new mongoose.Schema(
 
   referredBy:{
     type:String,
-    default:null
-  },
-
-  blogPartner:{
-    type:mongoose.Schema.Types.ObjectId,
-    ref:"BlogPartner",
     default:null
   },
 

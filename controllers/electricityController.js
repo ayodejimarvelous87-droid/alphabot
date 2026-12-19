@@ -20,7 +20,6 @@ const {
 const { purchase } = require("../services/blitzPayService");
 const { checkIdempotency } = require("../utils/idempotency");
 const { checkFraudLimits } = require("../services/fraudDetectionService");
-const { addBlogCommission } = require("../services/blogCommissionService");
 const { awardPurchaseCoins } = require("../services/abCoinService");
 
 const payElectricity = async (req, res) => {
@@ -249,13 +248,7 @@ const payElectricity = async (req, res) => {
       Number(totalAmount) - providerCost;
 
 
-    await addBlogCommission({
-      phone,
-      amount:Number(totalAmount),
-      profit,
-      reference,
-      service:"electricity"
-    });
+
 
 
     await Profit.create({
@@ -334,7 +327,7 @@ const payElectricity = async (req, res) => {
 
 
 
-    
+
 if(user?.email){
 
   try{
@@ -383,7 +376,7 @@ res.json({
     );
 
 
-    
+
       // Automatic refund if electricity purchase fails
 
       wallet.balance += totalAmount;

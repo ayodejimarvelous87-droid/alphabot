@@ -24,7 +24,6 @@ const { purchase } = require("../services/blitzPayService");
 const { purchaseData } = require("../services/oplugService");
 const { checkFraudLimits } = require("../services/fraudDetectionService");
 const { checkProviderBalance } = require("../services/providerGuard");
-const { addBlogCommission } = require("../services/blogCommissionService");
 const { awardPurchaseCoins } = require("../services/abCoinService");
 
 
@@ -758,13 +757,7 @@ const profit =
 Number(amount) - providerCost;
 
 
-await addBlogCommission({
-  phone:userPhone,
-  amount:Number(amount),
-  profit,
-  reference,
-  service:"data"
-});
+
 
 
 await Profit.create({
@@ -834,7 +827,7 @@ phone:userPhone
         },
 
         {
-          new:true
+          returnDocument:"after"
         }
 
       );

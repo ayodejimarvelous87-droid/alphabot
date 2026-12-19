@@ -17,7 +17,6 @@ const {
 const { purchase, getCablePackages } = require("../services/blitzPayService");
 const { checkIdempotency } = require("../utils/idempotency");
 const { checkFraudLimits } = require("../services/fraudDetectionService");
-const { addBlogCommission } = require("../services/blogCommissionService");
 const { awardPurchaseCoins } = require("../services/abCoinService");
 
 
@@ -350,13 +349,7 @@ providerResponse.status !== "success"
     await awardPurchaseCoins(transaction);
 
 
-    await addBlogCommission({
-      phone,
-      amount:Number(chargeAmount),
-      profit,
-      reference,
-      service:"tv"
-    });
+
 
 
 

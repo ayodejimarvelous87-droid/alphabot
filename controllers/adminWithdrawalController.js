@@ -66,7 +66,7 @@ const approveWithdrawal = async (req,res)=>{
     description:"Withdrawal approved"
   },
   {
-    new:true
+    returnDocument:"after"
   }
 );
 

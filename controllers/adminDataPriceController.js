@@ -68,7 +68,7 @@ productId:id
 $set:update
 },
 {
-new:true,
+returnDocument:"after",
 upsert:true
 }
 );

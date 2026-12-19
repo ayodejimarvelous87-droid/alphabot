@@ -146,7 +146,7 @@ async function processPermanentVirtualAccountFunding({
             }
           },
           {
-            new: true,
+            returnDocument: "after",
             upsert: true,
             setDefaultsOnInsert: true,
             session

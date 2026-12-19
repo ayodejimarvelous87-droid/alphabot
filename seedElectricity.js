@@ -35,7 +35,7 @@ async function seed(){
         },
         {
           upsert:true,
-          new:true
+          returnDocument:"after"
         }
       );
 

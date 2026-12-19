@@ -7,12 +7,6 @@ const notificationSchema = new mongoose.Schema(
       default: null
     },
 
-    blogPartner: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: "BlogPartner",
-      default: null
-    },
-
     title: {
       type: String,
       required: true

@@ -3,8 +3,6 @@ const hashResetOTP = (otp) => crypto.createHash("sha256").update(otp).digest("he
 const auditLogger = require("../services/auditLogger");
 const AppError = require("../utils/AppError");
 const User = require("../models/User");
-const BlogPartner = require("../models/BlogPartner");
-const BlogReferralClick = require("../models/BlogReferralClick");
 const Wallet = require("../models/wallet");
 const PasswordReset = require("../models/PasswordReset");
 const bcrypt = require("bcryptjs");
@@ -14,7 +12,6 @@ const jwt = require("jsonwebtoken");
 const normalizePhone = require("../utils/phone");
 const sendEmail = require("../services/emailService");
 const Transaction = require("../models/Transaction");
-const Membership = require("../models/Membership");
 const SystemSetting = require("../models/SystemSetting");
 const { sendPushNotification } = require("../services/firebaseService");
 const DeviceToken = require("../models/DeviceToken");
@@ -27,148 +24,6 @@ const {
 
 
 
-
-
-// Purchase membership
-const purchaseMembership = async(req,res,next)=>{
-  try{
-
-    const MembershipPaymentRequest =
-      require("../models/MembershipPaymentRequest");
-
-    const SystemSetting =
-      require("../models/SystemSetting");
-
-    const phone =
-      normalizePhone(req.user.phone);
-
-    const {tier} = req.body;
-
-    const allowedTiers = ["silver","gold"];
-
-    if(!allowedTiers.includes(tier)){
-      throw new AppError(
-        "Invalid membership tier",
-        400
-      );
-    }
-
-    const user = await User.findOne({
-      phone
-    });
-
-    if(!user){
-      throw new AppError(
-        "User not found",
-        404
-      );
-    }
-
-    const setting =
-      await SystemSetting.findOne() ||
-      await SystemSetting.create({});
-
-    const prices = {
-      silver:Number(setting.membershipSilverPrice || 1000),
-      gold:Number(setting.membershipGoldPrice || 2000)
-    };
-
-    const amount = prices[tier];
-
-    if(!amount || amount <= 0){
-      throw new AppError(
-        "Membership price is not configured",
-        400
-      );
-    }
-
-    const existing =
-      await MembershipPaymentRequest.findOne({
-        phone,
-        status:{
-          $in:["pending","processing"]
-        }
-      });
-
-    if(existing){
-      throw new AppError(
-        "You already have a pending membership payment request",
-        400
-      );
-    }
-
-    const request =
-      await MembershipPaymentRequest.create({
-        user:user._id,
-        phone,
-        tier,
-        amount,
-        status:"pending"
-      });
-
-    const {createNotification} =
-      require("../services/notificationService");
-
-    await createNotification(
-      "admin",
-      "New Membership Payment 🔔",
-      `${tier.toUpperCase()} membership payment of ₦${amount.toLocaleString()} submitted by ${phone}.`,
-      "info"
-    );
-
-    // Notify all registered admin devices
-    const adminDevices = await DeviceToken.find({
-      userType:"admin"
-    }).lean();
-
-    await Promise.all(
-      adminDevices.map(device =>
-        sendPushNotification(
-          device.token,
-          "New Membership Payment 🔔",
-          `${tier.toUpperCase()} membership payment of ₦${amount.toLocaleString()} submitted by ${phone}.`
-        )
-      )
-    );
-
-    const devices = await DeviceToken.find();
-
-    for(const device of devices){
-
-      try{
-
-        await sendPushNotification(
-          device.token,
-          "New Membership Payment 🔔",
-          `${tier.toUpperCase()} membership payment of ₦${amount.toLocaleString()} submitted by ${phone}.`
-        );
-
-      }catch(pushError){
-
-        console.error(
-          "Membership push notification failed:",
-          pushError.message
-        );
-
-      }
-
-    }
-
-    res.status(201).json({
-      success:true,
-      message:"Membership payment submitted for approval",
-      request:{
-        id:request._id,
-        tier:request.tier,
-        amount:request.amount,
-        status:request.status
-      }
-    });
-
-  }catch(error){
-    next(error);
-  }
-};
 
 
 // Send reset OTP
@@ -464,22 +319,6 @@ validReferralCode=verify.referralCode;
 }
 }
 
-let validBlogPartner = null;
-
-const blogCode = verify.partner || verify.ref || verify.referralCode;
-
-if(blogCode){
-
-const blog = await BlogPartner.findOne({
-code: blogCode.toUpperCase(),
-status:"active"
-});
-
-if(blog){
-validBlogPartner = blog._id;
-}
-
-}
 
 const user = await User.create({
 name:verify.name,
@@ -489,7 +328,6 @@ password:verify.password,
 emailVerified:true,
 referralCode:userReferralCode,
 referredBy:validReferralCode,
-blogPartner:validBlogPartner
 });
 
 await RegistrationOTP.deleteOne({_id:verify._id});
@@ -599,38 +437,6 @@ validReferralCode = referralCode;
 
 }
 
-let validBlogPartner = null;
-
-const blogCode = partner || ref || referralCode;
-
-if(blogCode){
-
-const blog = await BlogPartner.findOne({
-  code: blogCode.toUpperCase(),
-  status:"active"
-});
-
-if(blog){
-  validBlogPartner = blog._id;
-
-  await BlogReferralClick.findOneAndUpdate(
-    {
-      blogPartner: blog._id,
-      code: blogCode.toUpperCase(),
-      converted:false
-    },
-    {
-      converted:true
-    },
-    {
-      sort:{
-        createdAt:-1
-      }
-    }
-  );
-}
-
-}
 
 
 
@@ -653,7 +459,6 @@ const userReferralCode = generateReferralCode();
 
       referredBy: validReferralCode,
 
-      blogPartner: validBlogPartner
 
     });
 
@@ -1334,28 +1139,6 @@ const deleteOwnAccount = async (req,res,next)=>{
 
 
 
-const getAccountTier = async(req,res,next)=>{
-  try{
-    const phone = normalizePhone(req.user.phone);
-
-    const user = await User.findOne({phone})
-      .select("accountTier accountTierExpiresAt");
-
-    if(!user){
-      throw new AppError("User not found",404);
-    }
-
-    res.json({
-      success:true,
-      accountTier:user.accountTier || "normal",
-      accountTierExpiresAt:user.accountTierExpiresAt || null
-    });
-
-  }catch(error){
-    next(error);
-  }
-};
-
 // Logout from all devices by revoking every existing JWT.
 const logoutUser = async (req, res, next) => {
   try {
@@ -1378,9 +1161,6 @@ const logoutUser = async (req, res, next) => {
 };
 
 module.exports = {
-  getAccountTier,
-  purchaseMembership,
-
   registerUser,
 
   loginUser,

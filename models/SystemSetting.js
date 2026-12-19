@@ -25,65 +25,17 @@ const systemSettingSchema = new mongoose.Schema({
     default:20
   },
 
-  footballFirstPrize:{
-    type:Number,
-    default:1500
-  },
 
-  footballSecondPrize:{
-    type:Number,
-    default:1000
-  },
 
-  footballFirstMinimumPoints:{
-    type:Number,
-    default:200
-  },
 
-  footballSecondMinimumPoints:{
-    type:Number,
-    default:180
-  },
 
-  footballMinimumPredictions:{
-    type:Number,
-    default:20
-  },
 
-  footballMinimumWins:{
-    type:Number,
-    default:10
-  },
 
-  footballAIEnabled:{
-    type:Boolean,
-    default:true
-  },
 
-  footballIdleChatEnabled:{
-    type:Boolean,
-    default:true
-  },
 
-  footballIdleChatInterval:{
-    type:Number,
-    default:30
-  },
 
-  footballAnalystStyle:{
-    type:String,
-    default:"balanced"
-  },
 
-  goalMasterStyle:{
-    type:String,
-    default:"hype"
-  },
 
-  footballGoalMasterStyle:{
-    type:String,
-    default:"hype"
-  },
 
   airtimeProfit:{
     type:Number,
@@ -194,31 +146,6 @@ const systemSettingSchema = new mongoose.Schema({
     default:1
   },
 
-  membershipSilverPrice:{
-    type:Number,
-    default:1000
-  },
-
-  membershipGoldPrice:{
-    type:Number,
-    default:2000
-  },
-
-  membershipDurationDays:{
-    type:Number,
-    default:30
-  },
-
-  // Membership pricing
-  silverMembershipPrice:{
-    type:Number,
-    default:1000
-  },
-
-  goldMembershipPrice:{
-    type:Number,
-    default:2000
-  }
 
 
 },

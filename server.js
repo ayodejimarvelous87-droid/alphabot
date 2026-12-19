@@ -10,12 +10,10 @@ const xss = require("xss");
 const startCron = require("./services/cron");
 const startOTPCleanup = require("./services/otpCleanup");
 const { startFlutterwaveCron } = require("./services/flutterwaveCron");
-const { startBlogCommissionUnlockCron } = require("./services/blogCommissionUnlockCron");
 const { connectRedis } = require("./services/redisService");
-require("./services/recurringService");
 const path = require("path");
 
-const emailTestRoutes = require("./routes/emailTestRoutes");
+
 const errorHandler = require("./middleware/errorHandler");
 const app = express();
 
@@ -143,7 +141,6 @@ const electricityRoutes = require("./routes/electricityRoutes");
 const tvRoutes = require("./routes/tvRoutes");
 const pinRoutes = require("./routes/pinRoutes");
 const biometricRoutes = require("./routes/biometricRoutes");
-const recurringRoutes = require("./routes/recurringRoutes");
 const airtimeCashRoutes = require("./routes/airtimeCashRoutes");
 const examPinRoutes = require("./routes/examPinRoutes");
 const whatsappExamRoutes = require("./routes/whatsappExamRoutes");
@@ -153,28 +150,20 @@ const adminAirtimeCashRoutes = require("./routes/adminAirtimeCashRoutes");
 const beneficiaryRoutes = require("./routes/beneficiaryRoutes");
 const vtuRoutes = require("./routes/vtuRoutes");
 const aiRoutes = require("./routes/aiRoutes");
-const footballRoutes = require("./routes/footballRoutes");
-const footballPredictionRoutes = require("./routes/footballPredictionRoutes");
-const footballRewardRoutes = require("./routes/footballRewardRoutes");
-const footballChatRoutes = require("./routes/footballChatRoutes");
 const ePinRoutes = require("./routes/ePinRoutes");
-const footballAdminRoutes = require("./routes/footballAdminRoutes");
 const adminDataPriceRoutes = require("./routes/adminDataPriceRoutes");
 const adminAirtimeRoutes = require("./routes/adminAirtimeRoutes");
 const adminProfitRoutes = require("./routes/adminProfitRoutes");
 const adminDashboardRoutes = require("./routes/adminDashboardRoutes");
 const adminServiceRoutes = require("./routes/adminServiceRoutes");
-const adminEventRoutes = require("./routes/adminEventRoutes");
-const eventRoutes = require("./routes/eventRoutes");
-const teamRushRoutes = require("./routes/teamRushRoutes");
+
+
+
 const adminTVRoutes = require("./routes/adminTVRoutes");
 const adminElectricityRoutes = require("./routes/adminElectricityRoutes");
 const adminBettingRoutes = require("./routes/adminBettingRoutes");
-const adminRecurringRoutes = require("./routes/adminRecurringRoutes");
 const flutterwaveRoutes = require("./routes/flutterwaveRoutes");
 const virtualAccountRoutes = require("./routes/virtualAccountRoutes");
-const blogPartnerRoutes = require("./routes/blogPartnerRoutes");
-const blogPayoutRoutes = require("./routes/blogPayoutRoutes");
 const wakeRoutes = require("./routes/wakeRoutes");
 const healthRoutes = require("./routes/healthRoutes");
 
@@ -206,13 +195,8 @@ app.use((req,res,next)=>{
 
 // Use routes
 
-app.use("/football", footballRoutes);
-app.use("/football", footballPredictionRoutes);
-app.use("/football/rewards", footballRewardRoutes);
-app.use("/football/chat", footballChatRoutes);
-app.use("/football/admin", footballAdminRoutes);
 app.use("/ai", aiRoutes);
-app.use("/test-email", emailTestRoutes);
+
 app.use("/wallet", walletRoutes);
 app.use("/products", productRoutes);
 app.use("/orders", orderRoutes);
@@ -233,12 +217,11 @@ app.use("/admin/data-prices", adminDataPriceRoutes);
 app.use("/admin/airtime-prices", adminAirtimeRoutes);
 app.use("/admin/profits", adminProfitRoutes);
 app.use("/admin/services", adminServiceRoutes);
-app.use("/admin/events", adminEventRoutes);
-app.use("/events", eventRoutes);
-app.use("/events/team-rush", teamRushRoutes);
+
+
+
 app.use("/admin/tv-plans", adminTVRoutes);
 app.use("/admin/betting-settings", adminBettingRoutes);
-app.use("/admin/recurring", adminRecurringRoutes);
 app.use("/admin/electricity-settings", adminElectricityRoutes);
 app.use("/admin/dashboard", adminDashboardRoutes);
 app.use("/funding", fundingRoutes);
@@ -269,7 +252,6 @@ app.use("/tv", tvRoutes);
 
 app.use("/pin", pinRoutes);
 app.use("/biometric", biometricRoutes);
-app.use("/recurring", recurringRoutes);
 
 app.use("/airtime-cash", airtimeCashRoutes);
 app.use("/whatsapp-exam", whatsappExamRoutes);
@@ -281,8 +263,6 @@ app.use("/admin/exam-pin", adminExamPinRoutes);
 app.use("/admin/airtime-cash", adminAirtimeCashRoutes);
 
 app.use("/epin", ePinRoutes);
-app.use("/blog-partner", blogPartnerRoutes);
-app.use("/blog-payout", blogPayoutRoutes);
 app.use("/wake", wakeRoutes);
 app.use("/health", healthRoutes);
 app.use("/beneficiary", beneficiaryRoutes);
@@ -315,7 +295,6 @@ mongoose.connect(process.env.MONGO_URI,{
   startCron();
   startOTPCleanup();
   startFlutterwaveCron();
-  startBlogCommissionUnlockCron();
   connectRedis();
 
 

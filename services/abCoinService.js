@@ -256,7 +256,7 @@ async function awardPurchaseCoins(transactionOrId) {
               }
             },
             {
-              new: true,
+              returnDocument: "after",
               session
             }
           );
@@ -435,7 +435,7 @@ async function redeemABCoins(phone, idempotencyKey) {
             }
           },
           {
-            new: true,
+            returnDocument: "after",
             session
           }
         );
@@ -465,7 +465,7 @@ async function redeemABCoins(phone, idempotencyKey) {
             }
           },
           {
-            new: true,
+            returnDocument: "after",
             session
           }
         );

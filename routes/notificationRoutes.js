@@ -36,7 +36,7 @@ router.post("/register-token", auth, async (req,res)=>{
       },
       {
         upsert:true,
-        new:true
+        returnDocument:"after"
       }
     );
 

@@ -228,7 +228,7 @@ const payWallet = async(req,res,next)=>{
           }
         },
         {
-          new:true
+          returnDocument:"after"
         }
       );
 

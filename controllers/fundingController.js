@@ -127,7 +127,7 @@ const approveFunding = async(req,res)=>{
           status:"processing"
         },
         {
-          new:true
+          returnDocument:"after"
         }
       );
 

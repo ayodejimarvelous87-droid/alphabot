@@ -95,7 +95,7 @@ async function completeFlutterwaveFunding({
           }
         },
         {
-          new: true,
+          returnDocument: "after",
           session
         }
       );
@@ -118,7 +118,7 @@ async function completeFlutterwaveFunding({
           }
         },
         {
-          new: true,
+          returnDocument: "after",
           upsert: true,
           setDefaultsOnInsert: true,
           session
@@ -146,7 +146,7 @@ async function completeFlutterwaveFunding({
           }
         },
         {
-          new: true,
+          returnDocument: "after",
           session
         }
       );

@@ -308,7 +308,7 @@ const registerVerify = async (req, res) => {
 
       {
         upsert: true,
-        new: true,
+        returnDocument: "after",
         setDefaultsOnInsert: true
       }
 

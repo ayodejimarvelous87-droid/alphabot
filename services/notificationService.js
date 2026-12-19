@@ -9,7 +9,6 @@ const createNotification = async (
   message,
   type = "info",
   transactionId = null,
-  blogPartner = null
 ) => {
 
   try {
@@ -21,7 +20,6 @@ const createNotification = async (
       message,
       type,
       transactionId,
-      blogPartner
     });
 
 
