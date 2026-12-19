@@ -126,13 +126,8 @@ const purchaseAirtime = async ({
     }
 
     if (data.status === "failed") {
-      await recordResultSafely({
-        provider: "gsubz",
-        service: "airtime",
-        success: false,
-        responseTime: Date.now() - startTime
-      });
-
+      // A definitive purchase failure (for example, insufficient provider
+      // balance) is not automatically a provider availability failure.
       return {
         ...data,
         source: "gsubz",

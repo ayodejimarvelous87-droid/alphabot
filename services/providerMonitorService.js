@@ -217,7 +217,7 @@ const canUseProvider = async ({
   }
 
 
-  const cooldown = 10 * 60 * 1000;
+  const cooldown = 1 * 60 * 1000;
 
 
   const lastFailure =
