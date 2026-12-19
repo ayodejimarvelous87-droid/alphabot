@@ -8,7 +8,8 @@ const { purchaseLimiter } = require("../middleware/rateLimiter");
 
 
 const {
-    buyAirtime
+    buyAirtime,
+    verifyAirtime
 } = require("../controllers/airtimeController");
 
 
@@ -23,5 +24,14 @@ router.post(
 );
 
 
+
+
+// Verify an existing airtime transaction.
+router.post(
+    "/verify/:reference",
+    auth,
+    purchaseLimiter,
+    verifyAirtime
+);
 
 module.exports = router;

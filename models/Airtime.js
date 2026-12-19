@@ -26,6 +26,11 @@ providerCost:{
  default:0
 },
 
+providerResponse:{
+ type:Object,
+ default:null
+},
+
 
 profit:{
  type:Number,

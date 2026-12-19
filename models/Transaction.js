@@ -9,6 +9,11 @@ type:String,
 required:true
 },
 
+recipientPhone:{
+type:String,
+default:null
+},
+
 
 type:{
 type:String,
