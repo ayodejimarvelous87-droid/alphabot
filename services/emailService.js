@@ -1,41 +1,28 @@
-const axios = require("axios");
+const nodemailer = require("nodemailer");
+
+const transporter = nodemailer.createTransport({
+  host: "smtp.gmail.com",
+  port: 465,
+  secure: true,
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS
+  }
+});
 
 const sendEmail = async (to, subject, text) => {
   try {
+    const info = await transporter.sendMail({
+      from: `"AlphaBot" <${process.env.EMAIL_USER}>`,
+      to,
+      subject,
+      text
+    });
 
-    const response = await axios.post(
-      "https://api.brevo.com/v3/smtp/email",
-      {
-        sender: {
-          email: process.env.SMTP_FROM
-        },
-        to: [
-          {
-            email: to
-          }
-        ],
-        subject,
-        textContent: text
-      },
-      {
-        headers: {
-          "api-key": process.env.BREVO_API_KEY,
-          "Content-Type": "application/json"
-        }
-      }
-    );
-
-    console.log("Email sent successfully to:", to);
-
-    return response.data;
-
+    console.log("Email sent successfully:", info.messageId);
+    return info;
   } catch (error) {
-
-    console.log(
-      "EMAIL ERROR:",
-      error.response?.data || error.message
-    );
-
+    console.log("GMAIL EMAIL ERROR:", error.message);
     throw error;
   }
 };
