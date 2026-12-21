@@ -41,6 +41,8 @@ const paymentWebhook = async (req, res) => {
       throw new AppError("Wallet not found", 404);
     }
 
+    const balanceBefore = wallet.balance;
+
     wallet.balance += Number(amount);
 
     await wallet.save();
@@ -48,7 +50,10 @@ const paymentWebhook = async (req, res) => {
     await Transaction.create({
       phone: cleanPhone,
       type: "fund",
+      direction: "credit",
       amount: Number(amount),
+      balanceBefore,
+      balanceAfter: wallet.balance,
       description: `Wallet funding - ${reference}`,
       status: "successful"
     });

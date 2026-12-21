@@ -17,7 +17,21 @@ async function reconcileWallets(){
 
       const transactions = await Transaction.find({
         phone: wallet.phone,
-        status:"successful"
+        direction: { $in: ["credit", "debit"] },
+        $or: [
+          { status: "successful" },
+          {
+            type: { $in: ["withdrawal", "bank_transfer"] },
+            status: { $in: ["pending", "failed"] },
+            direction: "debit"
+          },
+          {
+            type: "refund",
+            service: "bank_transfer",
+            status: "refunded",
+            direction: "credit"
+          }
+        ]
       });
 
 
@@ -26,14 +40,11 @@ async function reconcileWallets(){
 
       for(const tx of transactions){
 
-        if(tx.direction === "credit"){
+        if(tx.direction === "credit" || tx.type === "fund"){
 
           calculatedBalance += Number(tx.amount);
 
-        }
-
-
-        if(tx.direction === "debit"){
+        } else if(tx.direction === "debit"){
 
           calculatedBalance -= Number(tx.amount);
 
