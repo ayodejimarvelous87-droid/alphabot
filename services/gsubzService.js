@@ -36,7 +36,6 @@ const recordResultSafely = async (result) => {
 };
 
 const DATA_SERVICES = [
-  { serviceID: "mtn_sme", network: "MTN", category: "SME" },
   { serviceID: "mtn_gifting", network: "MTN", category: "Gifting" },
   { serviceID: "airtel_cg", network: "Airtel", category: "Corporate Gifting" },
   { serviceID: "airtel_gifting", network: "Airtel", category: "Gifting" },
