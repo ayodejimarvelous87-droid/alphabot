@@ -116,6 +116,13 @@ if (existingTransaction) {
 }
 
 
+console.log("DATA BUY RECEIVED:", {
+  network,
+  variation_id,
+  providerServiceId,
+  provider
+});
+
 if(
 !network ||
 !variation_id ||
