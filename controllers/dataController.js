@@ -451,11 +451,19 @@ try {
     !providerResponse ||
     String(providerResponse.status || "").trim().toLowerCase() !== "successful"
   ) {
-    throw new Error(
+    const providerError = new Error(
       providerResponse?.message ||
       providerResponse?.error ||
       "GSubz data purchase failed"
     );
+
+    providerError.providerResponse = providerResponse;
+    providerError.providerCode =
+      providerResponse?.code ||
+      providerResponse?.error_code ||
+      providerResponse?.status;
+
+    throw providerError;
   }
 
 }catch(error){
@@ -470,6 +478,7 @@ console.log(
   "GSUBZ PROVIDER RESPONSE:",
   JSON.stringify(error.providerResponse || null, null, 2)
 );
+console.log("GSUBZ PROVIDER ERROR CODE:", error.providerCode || null);
 
 console.log(
   "REAL DATA ERROR RESPONSE:",
