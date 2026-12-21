@@ -123,15 +123,8 @@ console.log("DATA BUY RECEIVED:", {
   provider
 });
 
-if(
-!network ||
-!variation_id ||
-!providerServiceId
-){
-throw new AppError(
-"Network, variation_id and providerServiceId are required",
-400
-);
+if (!network || !variation_id) {
+  throw new AppError("Network and variation_id are required", 400);
 }
 
 
@@ -155,6 +148,24 @@ provider = providerKey;
 
 const requestedNetwork =
   String(network || "").trim().toUpperCase();
+
+if (!providerServiceId) {
+  const matches = await ProductOverride.find({
+    provider: providerKey,
+    network: requestedNetwork,
+    providerPlanId: String(variation_id)
+  }).select("providerServiceId").lean();
+
+  const serviceIds = [...new Set(
+    matches.map(item => String(item.providerServiceId || "").trim()).filter(Boolean)
+  )];
+
+  if (serviceIds.length !== 1) {
+    throw new AppError("Could not uniquely identify data plan service", 400);
+  }
+
+  providerServiceId = serviceIds[0];
+}
 
 const productId =
   `${providerKey}:${requestedNetwork}:${String(providerServiceId || "")}:${String(variation_id)}`;
