@@ -125,7 +125,7 @@ const purchaseData = async ({
 
   const form = new FormData();
   form.append("serviceID", String(serviceID));
-  form.append(planField, String(planValue));
+  form.append("plan", String(planValue));
   form.append("api", apiKey);
   form.append("amount", "");
   form.append("phone", toLocalPhone(phone));
@@ -136,6 +136,7 @@ const purchaseData = async ({
   try {
     response = await fetch(`${BASE_URL}/api/pay/`, {
       method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}` },
       body: form,
       signal: AbortSignal.timeout(45000)
     });
