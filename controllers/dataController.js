@@ -467,6 +467,11 @@ console.log(
 );
 
 console.log(
+  "GSUBZ PROVIDER RESPONSE:",
+  JSON.stringify(error.providerResponse || null, null, 2)
+);
+
+console.log(
   "REAL DATA ERROR RESPONSE:",
   JSON.stringify(error.response?.data, null, 2)
 );
