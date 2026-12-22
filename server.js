@@ -41,7 +41,7 @@ app.use(cors({
 
 
 app.use(express.json({
-  limit:"10kb",
+  limit:"2mb",
   verify:(req,res,buf)=>{
     req.rawBody = buf;
   }
@@ -116,6 +116,7 @@ app.use(express.static(path.join(__dirname,"public")));
 
 const walletRoutes = require("./routes/walletRoutes");
 const productRoutes = require("./routes/productRoutes");
+const marketplaceRoutes = require("./routes/marketplaceRoutes");
 const orderRoutes = require("./routes/orderRoutes");
 const userRoutes = require("./routes/userRoutes");
 const twoFactorRoutes = require("./routes/twoFactorRoutes");
@@ -199,6 +200,7 @@ app.use("/ai", aiRoutes);
 
 app.use("/wallet", walletRoutes);
 app.use("/products", productRoutes);
+app.use("/marketplace", marketplaceRoutes);
 app.use("/orders", orderRoutes);
 
 app.use("/users", userRoutes);
