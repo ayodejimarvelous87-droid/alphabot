@@ -4,7 +4,7 @@ const router = express.Router();
 const { loginLimiter, otpLimiter } = require("../middleware/rateLimiter");
 const auth = require("../middleware/auth");
 const admin = require("../middleware/admin");
-const { saveJumiaProduct } = require("../controllers/jumiaController");
+const { saveJumiaProduct, getJumiaProducts } = require("../controllers/jumiaController");
 
 const {
   getUsers,
@@ -148,6 +148,7 @@ router.put(
 
 
 
+router.get("/jumia", auth, admin, getJumiaProducts);
 router.post("/jumia", auth, admin, saveJumiaProduct);
 
 module.exports = router;
