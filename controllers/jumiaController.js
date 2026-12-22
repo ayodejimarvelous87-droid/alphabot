@@ -125,7 +125,14 @@ const getJumiaProducts = async (req, res) => {
       .sort({ createdAt: -1 })
       .lean();
 
-    return res.json({ success: true, products });
+    const normalizedProducts = products.map(product => ({
+      ...product,
+      price: product.price ?? product.sellingPrice,
+      stock: product.stock ?? product.availableStock,
+      originalPrice: product.originalPrice ?? product.sourceOldPrice
+    }));
+
+    return res.json({ success: true, products: normalizedProducts });
   } catch (error) {
     console.error("JUMIA PRODUCTS LOAD ERROR:", error);
     return res.status(500).json({
@@ -149,7 +156,14 @@ const getJumiaProduct = async (req, res) => {
       });
     }
 
-    return res.json({ success: true, product });
+    const normalizedProduct = {
+      ...product,
+      price: product.price ?? product.sellingPrice,
+      stock: product.stock ?? product.availableStock,
+      originalPrice: product.originalPrice ?? product.sourceOldPrice
+    };
+
+    return res.json({ success: true, product: normalizedProduct });
   } catch (error) {
     return res.status(400).json({
       success: false,
