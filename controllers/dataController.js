@@ -708,10 +708,26 @@ console.log(
   JSON.stringify(error.response?.data || error,null,2)
 );
 
-throw new AppError(
-  error.message || "Data purchase failed",
-  400
-);
+const failedTransaction = await Transaction.findOne({
+  idempotencyKey
+});
+
+const finalWallet = await Wallet.findOne({
+  phone: userPhone
+});
+
+return res.status(400).json({
+  success: false,
+  status: "failed",
+  message: error.message || "Data purchase failed",
+  reference: failedTransaction?.reference || reference,
+  phone: dataPhone,
+  network: String(network).toUpperCase(),
+  plan: String(plan),
+  amount: Number(amount),
+  transaction: failedTransaction,
+  balance: finalWallet?.balance
+});
 }
 }
 
