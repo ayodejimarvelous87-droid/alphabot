@@ -823,11 +823,17 @@ if(req.user?.email){
 
 res.json({
 
-message:"Data purchase successful",
+success: true,
+
+status: transaction.status,
+
+message: "Data purchase successful",
 
 data,
 
-balance:refreshedWallet.balance,
+transaction,
+
+balance: refreshedWallet.balance,
 
 providerResponse
 
